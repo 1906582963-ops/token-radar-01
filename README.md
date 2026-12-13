@@ -18,7 +18,9 @@ Open **out/dashboard/index.html** directly. Press `/` to search, click a column 
 
 ## What the numbers mean
 
-The sealed 14 November 2026 snapshot covers 758 protocols. Of 342 without a recorded symbol, Gecko ID or positive market cap, the radar takes all 40 official watchlist slugs and the 210 highest-TVL remaining records. This includes 118 below the $50M watchlist floor. Extensions include wrappers, exchanges and related products, so a missing record cannot establish that a token is unissued. Check parent products and actual eligibility separately.
+The sealed 14 November 2026 snapshot covers 758 protocols. Of 342 without a recorded symbol, Gecko ID or positive market cap, the radar ranks 198. All 40 official watchlist slugs are included. Among the 158 additional candidates, 138 sit below the $50M TVL floor and 20 meet or exceed it.
+
+Outside the watchlist, the screen excludes the exact categories CEX, Bridge, Canonical Bridge, Liquid Staking, Liquid Restaking and Restaked BTC. It also drops names with a version suffix, the whole words wrapped, staked or staking, or an exchange prefix from the watchlist rule. The snapshot lacks parent relationships. Other categories such as Cross Chain Bridge and Stablecoin Wrapper can still qualify. A missing record cannot establish that a token is unissued.
 
 **Token peers** isolates 128 records with a symbol and positive market cap. Other records with token identifiers have no usable market cap and enter neither table. The model estimates a hypothetical market cap at current conditions. It makes no prediction about issuance, token supply, timing or rewards.
 

@@ -11,6 +11,7 @@
   }
   const watch = rows.filter(p => p.watch)
   const early = rows.filter(p => p.below)
+  const aboveFloor = rows.filter(p => !p.watch && !p.below)
   const all = rows.concat(peers)
   const bySlug = new Map(all.map(p => [p.slug, p]))
   const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -36,6 +37,8 @@
   $('#coverage').innerHTML = '<i class="diamond"></i> Watchlist <b>' + watch.length + ' / ' +
     snapshot.watchlist.length + '</b><span>Below ' + floor + ' TVL <b>' + early.length + '</b></span>'
   $('#early').textContent = 'Below ' + floor
+  $('#exclusions').textContent = 'The watchlist category and name rules screen out ' + (unrecorded - rows.length) +
+    ' records, including exchanges, bridges, wrapped or staked products and versioned names.'
   $('#source').textContent = 'DefiLlama · ' + day + ' UTC · ' + snapshot.protocols.length +
     ' protocols. Model uses the category median of market cap / TVL with ≥5 priced peers, otherwise the global median.'
 
@@ -56,6 +59,7 @@
     options('category', 'All categories', source.map(p => p.category))
     options('chain', 'All chains', source.flatMap(p => p.chains))
     $('#quick').hidden = live
+    $('#exclusions').hidden = live
     $('#q').value = state.q
     $('#pre').setAttribute('aria-pressed', !live)
     $('#peers').setAttribute('aria-pressed', live)
@@ -145,7 +149,8 @@
         '<span>' + esc(p.name) + '</span><b>' + compact(p[field]) + '</b>' +
         '<svg width="100%" height="6" aria-hidden="true"><rect width="' + share + '%" height="6"/></svg></button>'
     }).join('')
-    $('#chartFoot').textContent = focus ? 'The wider ranking includes exchanges, bridges and wrapped assets. Confirm token status before acting.' :
+    $('#chartFoot').textContent = focus ? 'Beyond the official watchlist, ' + early.length + ' candidates fall below ' +
+      floor + ' TVL and ' + aboveFloor.length + ' meet or exceed it. Parent relationships are unavailable in this snapshot.' :
       'Ranks stay global when you filter. Select a protocol for its inputs and peers.'
     if (!live && state.category && top.length) {
       const p = top[0]
@@ -264,8 +269,9 @@
     return '<div class="method"><h2 id="title">How the radar works</h2>' +
       '<h3>One snapshot, two populations</h3><p>DefiLlama tracked ' + snapshot.protocols.length +
       ' protocols on ' + day + '. Of ' + unrecorded + ' without a recorded symbol, Gecko ID or positive cap, we rank all ' +
-      watch.length + ' watchlist names and the next ' + (rows.length - watch.length) + ' by TVL outside that list. ' +
-      early.length + ' sit below the ' + floor + ' watchlist floor. A blank record can hide a traded token or a related product.</p>' +
+      watch.length + ' official watchlist names and ' + (rows.length - watch.length) + ' additional candidates. ' +
+      early.length + ' sit below the ' + floor + ' watchlist floor and ' + aboveFloor.length + ' additional names meet or exceed it.</p>' +
+      '<p>Outside the watchlist we exclude CEX, Bridge, Canonical Bridge, Liquid Staking, Liquid Restaking and Restaked BTC. We also skip names ending in a version, starting with a listed exchange or containing the words wrapped, staked or staking. Category matches are exact. The snapshot omits parent relationships, so related products may remain.</p>' +
       '<p>Of the remaining ' + (snapshot.protocols.length - unrecorded) + ' records, ' + peers.length +
       ' have a symbol and positive cap. They form a separate peer table ranked by observed market cap. The others supply no multiple.</p>' +
       '<h3>Implied market cap in USD</h3><p>Multiply TVL by the four factors below and round once to whole dollars. Ties favor higher TVL, then slug in ascending order. The model estimates scale at current conditions. It cannot predict issuance, date, price per token or airdrops.</p>' +

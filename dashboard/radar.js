@@ -5,6 +5,17 @@
   const alphabetical = (a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0)
   const bySize = (a, b) => b.tvl_usd - a.tvl_usd || alphabetical(a, b)
   const hasRecord = p => p.symbol != null || p.gecko_id != null || p.mcap_usd > 0
+  const excludedCategories = new Set([
+    'CEX', 'Bridge', 'Canonical Bridge', 'Liquid Staking', 'Liquid Restaking', 'Restaked BTC'
+  ])
+
+  // Apply only the watchlist tests available in the snapshot. It has no parentProtocol.
+  function launchable(p) {
+    return !excludedCategories.has(p.category) &&
+      !/\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/.test(p.name) &&
+      !/\b(wrapped|staked|staking)\b/i.test(p.name) &&
+      !/^(Binance|Coinbase|Bybit|Kraken|Bitget|OKX|Bitfinex|Gemini)/i.test(p.name)
+  }
 
   function distribution(peers) {
     const ratios = peers.map(p => p.ratio).sort((a, b) => a - b)
@@ -50,7 +61,7 @@
     const unrecorded = all.filter(p => !hasRecord(p))
     const watch = unrecorded.filter(p => p.watch)
     if (watch.length !== tracked.size) throw Error('Watchlist and token records disagree')
-    const extension = unrecorded.filter(p => !p.watch).sort(bySize).slice(0, 210)
+    const extension = unrecorded.filter(p => !p.watch && launchable(p)).sort(bySize)
     const rows = watch.concat(extension).map(p => {
       const same = groups.get(p.category) || []
       const local = same.length >= 5

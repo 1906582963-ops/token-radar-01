@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Token Launch Radar</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="../data.js"></script>
+  <script defer src="plans.js"></script>
+  <script defer src="radar.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="identity">
+      <svg class="mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="32" cy="32" r="29"/><circle cx="32" cy="32" r="20"/>
+        <circle cx="32" cy="32" r="10"/><path d="M32 0v64M0 32h64" stroke-width="1"/>
+        <path d="M32 32L49 4A33 33 0 0 1 64 25Z" fill="currentColor" stroke="none"/>
+        <circle cx="16" cy="45" r="4" fill="currentColor" stroke="none"/>
+        <circle cx="32" cy="32" r="3" fill="currentColor"/>
+      </svg>
+      <h1>Token Launch Radar</h1>
+    </div>
+    <div class="issue">
+      <span>DefiLlama snapshot</span>
+      <time id="date"></time>
+    </div>
+  </header>
+  <div class="strap">
+    <p>Implied value uses TVL and peer market cap / TVL, adjusted for 7-day growth, tracking age and scale.</p>
+    <button data-method>How it works <span aria-hidden="true">↗</span></button>
+  </div>
+  <main>
+    <div id="notice" role="alert" hidden></div>
+    <nav aria-label="Select universe">
+      <button id="pre" data-mode="pre">Pre-token <b></b></button>
+      <button id="peers" data-mode="peers">Token peers <b></b></button>
+      <div id="coverage"></div>
+    </nav>
+    <div class="filters">
+      <label class="search">
+        <svg width="17" height="17" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <circle cx="7" cy="7" r="5.5"/><path d="m11 11 5 5"/>
+        </svg>
+        <input id="q" type="search" placeholder="Search protocols" aria-label="Search protocols, slugs or symbols" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <select id="category" aria-label="Category"></select>
+      <select id="chain" aria-label="Chain"></select>
+      <div id="quick">
+        <button data-scope="watch"><i class="diamond"></i> Watchlist only</button>
+        <button data-scope="early" id="early"></button>
+        <button id="compare">Compare farms</button>
+      </div>
+      <button class="reset" data-reset>Reset</button>
+    </div>
+    <div class="spread">
+      <section aria-label="Ranked protocols">
+        <div class="context">
+          <strong id="count" role="status"></strong>
+          <span id="scope"></span>
+        </div>
+        <select id="order" aria-label="Sort results"></select>
+        <div class="grid" tabindex="0" role="region" aria-label="Sortable results">
+          <table id="board">
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+          <p id="empty" hidden>No matches. <button data-reset>Clear all filters</button></p>
+        </div>
+      </section>
+      <aside aria-labelledby="chartTitle">
+        <h2 id="chartTitle"></h2>
+        <p id="chartNote"></p>
+        <div id="bars"></div>
+        <p id="chartFoot"></p>
+      </aside>
+    </div>
+  </main>
+  <footer>
+    <p id="source"></p>
+    <p>Tracking age starts at first listing. Missing token records can include wrappers, exchanges and other products. No issuance or rewards are assumed. <button data-method>Read the model</button></p>
+  </footer>
+  <dialog id="drawer" aria-labelledby="title">
+    <div class="rail">
+      <button id="back" hidden>← Back</button>
+      <span id="trail"></span>
+      <button id="close" autofocus aria-label="Close"><span aria-hidden="true">×</span></button>
+    </div>
+    <article id="report"></article>
+  </dialog>
+</body>
+</html>

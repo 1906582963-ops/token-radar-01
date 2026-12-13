@@ -1,0 +1,312 @@
+:root {
+  --paper: #f6f2e9;
+  --ink: #141414;
+  --muted: #635f58;
+  --rule: #cfcabe;
+  --accent: #c2410c;
+  --tint: #eee8dc;
+  --serif: Georgia, 'Iowan Old Style', serif;
+  --mono: Consolas, 'SFMono-Regular', monospace;
+  color: var(--ink);
+  background: var(--paper);
+  font: 15px/1.4 'Segoe UI', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body { margin: auto; max-width: 1760px; padding: 32px clamp(20px, 3.35vw, 64px) }
+h1, h2, h3, p, ol { margin: 0 }
+h1, h2, h3 { font: normal 28px/1.15 var(--serif); letter-spacing: -.035em }
+button, input, select {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+}
+summary, button, select { cursor: pointer }
+button:hover, summary:hover, .strap button, footer button, #empty button, .sensitivity button { color: var(--accent) }
+:focus-visible, .search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px }
+[hidden] { display: none !important }
+small { font: 13px var(--mono); color: var(--muted) }
+header, .identity, .strap, nav, .filters, #quick, .search, #coverage, .context, .sectionHead,
+.facts, .summary, .rail, .equation { display: flex; align-items: center }
+header, .strap, .summary, .sectionHead, .context { justify-content: space-between }
+.identity { gap: 16px }
+.mark { width: 56px; height: 56px; color: var(--accent) }
+h1 { font-size: clamp(40px, 4.3vw, 72px); letter-spacing: -.055em }
+.issue { text-align: right; color: var(--muted); font-size: 14px }
+time { display: block; font: bold 18px/1.5 var(--mono); color: var(--ink) }
+.strap { padding: 8px 0 16px; border-bottom: 2px solid; gap: 12px }
+.strap p { color: #49463f }
+.strap button, .sensitivity button, footer button { white-space: nowrap; font-weight: 600 }
+nav { gap: 32px; border-bottom: 1px solid var(--rule) }
+nav button {
+  padding: 15px 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+nav b { font: bold 16px var(--mono); margin-left: 5px }
+nav [aria-pressed=true] { color: var(--ink); border-color: var(--accent) }
+nav [aria-pressed=true] b { color: var(--accent) }
+#coverage { gap: 6px; margin-left: auto; font-size: 14px }
+#coverage span { border-left: 1px solid var(--rule); margin-left: 14px; padding-left: 20px }
+.diamond {
+  display: inline-block;
+  background: var(--accent);
+  transform: rotate(45deg);
+  width: 8px;
+  height: 8px;
+  margin: 0 4px 2px 2px;
+}
+#coverage .diamond { margin-bottom: 0 }
+.filters, #quick { gap: 8px; font-size: 14px }
+.filters { padding: 16px 0 }
+.search, select, #quick button { height: 38px; padding: 0 12px; border: 1px solid #aaa599 }
+.search { gap: 8px; flex: 1; max-width: 384px; color: var(--muted) }
+input { min-width: 0; flex: 1; outline: none !important; color: var(--ink) }
+input::placeholder { color: var(--muted) }
+kbd { font: 14px var(--mono); border: 1px solid var(--rule); padding: 0 5px }
+select { width: 184px; background: var(--paper) }
+#order { display: none }
+#quick button { padding: 0 16px; font-weight: 500 }
+#quick button:hover, select:hover { border-color: var(--ink) }
+#quick [aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+#quick [aria-pressed=true] .diamond { background: var(--paper) }
+.reset { margin-left: auto; padding: 6px 4px; text-decoration: underline; text-underline-offset: 3px }
+.reset:disabled { text-decoration: none; cursor: default; color: #726d64 }
+.spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(285px, 23vw, 384px);
+  border-top: 1px solid;
+}
+section { padding-right: 24px; min-width: 0 }
+.context { font-size: 14px; height: 48px; gap: 8px }
+#count span { margin-left: 16px; padding-left: 16px; border-left: 1px solid var(--rule); color: var(--muted); font-weight: normal }
+#scope, #chartNote, #chartFoot, footer, .fine, .sensitivity, .sectionHead span { color: var(--muted) }
+.grid { overflow: auto; max-height: max(650px, calc(100vh - 96px)); scrollbar-width: thin; scrollbar-color: #aaa599 transparent }
+table { border-collapse: separate; border-spacing: 0; width: 100%; text-align: right }
+#board { min-width: 895px; table-layout: fixed }
+#board.live { min-width: 966px }
+th { background: var(--tint); font-size: 13px; font-weight: 600 }
+#board th { position: sticky; z-index: 1; top: 0; padding: 0; border-block: 1px solid var(--rule) }
+th button { width: 100%; padding: 9px 8px; text-align: inherit }
+th:not([aria-sort=none]):has(button) { color: var(--accent) }
+td { border-bottom: 1px solid var(--rule); padding: 0 8px }
+#board td {
+  height: 43px;
+  font: 15px var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#board :is(th,td):nth-child(-n+3), #board:not(.farm) :is(th,td):nth-child(4) { text-align: left }
+#board th:first-child { width: 6% }
+#board th:nth-child(2) { width: auto }
+#board th:nth-child(3) { width: 16% }
+#board th:nth-child(4) { width: 13% }
+#board th:nth-child(5) { width: 10.5% }
+#board th:nth-child(6) { width: 10% }
+#board th:nth-child(7) { width: 9% }
+#board th:last-child { width: 14% }
+#board.live th:nth-child(3) { width: 12% }
+#board.live th:nth-child(8) { width: 8% }
+#board.live th:last-child { width: 12% }
+#board.farm th:nth-child(3) { width: 15% }
+#board.farm th:nth-child(5) { width: 8% }
+#board.farm th:nth-child(7) { width: 11% }
+#board.farm td:nth-child(4) { font: 15px var(--mono) }
+#board td:first-child { color: var(--muted) }
+#board td:is(:nth-child(2),:nth-child(3)), #board:not(.farm) td:nth-child(4) { font: 14px 'Segoe UI', system-ui, sans-serif }
+#board td .diamond { margin-right: 8px }
+#board td:nth-child(2) button {
+  display: block;
+  width: 100%;
+  font-size: 15px;
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#board td:last-child { font-size: 17px; font-weight: 700 }
+.up { font-weight: bold !important }
+tr[data-slug] { cursor: pointer }
+#board .selected { background: #f3dbc9 }
+#board .selected td:first-child { color: var(--accent); font-weight: bold }
+tr[data-slug]:is(:hover,:focus-within), #bars button:is(:hover,:focus-visible) { background: #ebe4d6 }
+tr[data-slug]:is(:hover,:focus-within) td:last-child { color: var(--accent) }
+#empty, #notice { padding: 32px 0 }
+aside { min-width: 0; border-left: 1px solid var(--rule); padding: 16px 0 0 24px }
+#chartNote { margin: 4px 0 12px; font-size: 14px }
+#bars button { display: grid; grid-template-columns: minmax(0, 1fr) auto; width: 100%; padding: 4px 0; gap: 4px 12px }
+#bars span { text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 14px/18px 'Segoe UI', system-ui, sans-serif }
+#bars b { font: bold 15px/18px var(--mono) }
+#bars svg { grid-column: 1/-1; background: #e5dfd2; fill: var(--accent) }
+#chartFoot { margin-top: 16px; border-top: 1px solid var(--rule); padding-top: 12px; font-size: 13px }
+#chartFoot b { font-size: 15px; color: var(--ink) }
+#chartFoot button { margin-top: 8px; font-weight: 600; color: var(--accent) }
+footer { font-size: 14px; border-top: 1px solid var(--ink); padding-top: 16px; margin-top: 24px }
+footer p + p { margin-top: 4px }
+body:has(dialog[open]) { overflow: hidden }
+dialog {
+  color: inherit;
+  width: min(792px, 100vw);
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: var(--paper);
+  margin: 0 0 0 auto;
+  padding: 0 32px 24px;
+  border: 0;
+  border-left: 2px solid var(--ink);
+  scrollbar-width: thin;
+}
+dialog::backdrop { background: rgb(26 23 17 / 27%) }
+.rail {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  gap: 16px;
+  height: 54px;
+  background: var(--paper);
+  border-bottom: 1px solid;
+  font: bold 15px var(--mono);
+}
+#close { margin-left: auto; font: 30px/1 'Segoe UI', sans-serif; width: 32px; height: 36px }
+#back, .status, .headline strong { color: var(--accent) }
+.summary { align-items: flex-end; margin-top: 20px; gap: 12px }
+.summary h2, .method h2 { font-size: 42px; margin-top: 4px; line-height: 1.06 }
+.status { font-weight: 600; font-size: 14px }
+.headline { text-align: right }
+.headline small { font: 14px 'Segoe UI', system-ui, sans-serif }
+.headline strong { display: block; font: bold 34px/1.2 var(--mono); letter-spacing: -.04em }
+.facts { gap: 8px 16px; flex-wrap: wrap; font-size: 14px; padding: 12px 0 16px }
+.facts span { border-left: 1px solid var(--rule); padding-left: 16px }
+.equation { background: var(--tint); justify-content: space-between; padding: 12px 16px }
+.equation small { font: 13px 'Segoe UI', system-ui, sans-serif }
+.equation b { display: block; font: bold 18px/1.35 var(--mono); margin-top: 2px }
+.equation div + div { position: relative }
+.equation div + div::before { content: '×'; position: absolute; left: -36px; top: 30%; color: var(--muted) }
+.impact { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font: 15px var(--mono) }
+.impact span { border-left: 1px solid var(--rule); padding-left: 16px }
+.sensitivity { font-size: 14px; padding-top: 8px }
+.sensitivity button { float: right }
+.sectionHead { margin: 20px 0 8px; gap: 8px; border-top: 1px solid; padding-top: 12px; flex-wrap: wrap }
+h3 { font-size: 23px }
+.sectionHead span { font-size: 13px }
+.sectionHead b { font: bold 15px var(--mono) }
+.comps { font: 14px var(--mono) }
+.comps th { font: 600 13px 'Segoe UI', sans-serif; padding: 5px 8px }
+.comps td { height: 30px }
+.comps :is(th, td):first-child { text-align: left; font-family: 'Segoe UI', system-ui, sans-serif }
+.comps button { font-weight: 600 }
+.median td:last-child { color: var(--accent); font-weight: bold }
+summary { font-size: 13px; font-weight: 600; margin-top: 6px }
+.facts summary { margin: 0; font-weight: normal; font-size: 14px }
+ol { padding: 0; list-style: none; counter-reset: step }
+li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+  counter-increment: step;
+  font-size: 14px;
+  line-height: 1.35;
+}
+li::before { content: counter(step, decimal-leading-zero); font: bold 15px var(--mono); color: var(--accent) }
+li > b { margin-left: auto; font: 14px var(--mono); white-space: nowrap }
+.fine { margin-top: 12px; font-size: 13px }
+.method { padding: 16px 0; line-height: 1.55 }
+.method h3 { margin-top: 24px }
+.method p { margin-top: 12px }
+.method li { font-size: 15px; padding: 12px 0 }
+@media (max-width: 1320px) {
+  body { padding-inline: 24px }
+  section { padding-right: 16px }
+  aside { padding-left: 16px }
+  .spread { grid-template-columns: minmax(0, 1fr) 266px }
+}
+@media (max-width: 1230px) {
+  .spread { display: block }
+  section { padding: 0 }
+  aside { border: none; border-top: 1px solid; margin-top: 24px; padding: 16px 0 0 }
+  #bars { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px }
+  .filters { flex-wrap: wrap }
+  .search { min-width: 200px }
+  select { width: 145px }
+  .equation div + div::before { left: -32px }
+}
+@media (max-width: 930px) {
+  #count span { display: none }
+  #coverage { width: 100%; padding: 8px 0 }
+  nav { flex-wrap: wrap; gap: 0 24px }
+  .issue { font-size: 13px }
+  time { font-size: 14px }
+  .mark { width: 40px; height: 40px }
+  .identity { gap: 8px }
+  .search { max-width: none }
+  .grid { max-height: 72vh }
+  .equation div + div::before { display: none }
+  .impact span { border: 0; padding-left: 0 }
+  .impact { font-size: 14px }
+  #order { display: block; width: 100%; margin-bottom: 8px }
+  #board, #board.live, #board tbody { display: block; min-width: 0 }
+  #board thead { display: none }
+  #board tr {
+    display: grid;
+    grid-template-columns: 40px minmax(0,1fr) auto;
+    border-top: 1px solid var(--rule);
+    gap: 8px 2px;
+    padding: 12px 0;
+    align-items: center;
+  }
+  #board tr td { height: auto; border: none; padding: 0 }
+  #board td:nth-child(2) button { white-space: normal; overflow-wrap: anywhere }
+  #board td:last-child { grid-area: 1 / 3 }
+  #board tr td[data-label] {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1;
+  }
+  #board td[data-label]::before { content: attr(data-label); width: 84px; color: var(--muted); text-align: left; font: 13px/1 'Segoe UI', sans-serif }
+}
+@media (max-width: 720px) {
+  body { padding: 16px }
+  header, .strap, .summary { align-items: flex-start; flex-direction: column; gap: 8px }
+  .strap { font-size: 14px; padding-bottom: 10px }
+  .issue { display: flex; align-items: center; gap: 8px }
+  h1 { font-size: clamp(24px, 7.6vw, 40px) }
+  nav { gap: 0 12px }
+  nav button, nav b { font-size: 15px }
+  #coverage { font-size: 13px; flex-wrap: wrap }
+  #coverage span { padding-left: 10px; margin-left: 4px }
+  #coverage b { margin-left: 0 }
+  .filters { font-size: 13px; padding: 12px 0 }
+  .search { flex-basis: 100% }
+  select { width: calc(50% - 4px); padding-inline: 6px }
+  #quick button { padding-inline: 8px }
+  .context { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 13px; padding: 8px 0; height: auto }
+  #bars { display: block }
+  dialog { border: none; padding: 0 16px 16px }
+  .summary h2, .method h2 { font-size: 32px }
+  .headline { text-align: left }
+  .headline strong { font-size: 27px }
+  .facts { gap: 4px 12px }
+  .facts span { padding-left: 0; border: none }
+  .equation { flex-wrap: wrap; justify-content: flex-start; gap: 8px 16px }
+  .equation b { font-size: 16px }
+  .sensitivity button { float: none }
+  .comps td, .comps th { font-size: 12px; padding: 6px 3px }
+  .comps td:first-child { overflow-wrap: anywhere }
+  .comps small { display: none }
+  li { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px }
+  li > b { grid-column: 2; margin: 0; color: var(--muted) }
+}

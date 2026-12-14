@@ -42,7 +42,7 @@ Run with `--preview` to generate the page before capturing new screenshots. Open
 | View | Query | Image |
 | --- | --- | --- |
 | Board | none | [01-board.png](screenshots/01-board.png) |
-| Valuation and plan | `?scope=watch&slug=steakhouse-financial` | [02-detail.png](screenshots/02-detail.png) |
+| Valuation and plan | `?scope=watch&slug=bittensor-dtao` | [02-detail.png](screenshots/02-detail.png) |
 | Lending by estimated gas | `?category=Lending&sort=gas&dir=asc&view=farm` | [03-filtered.png](screenshots/03-filtered.png) |
 
 The official MIT-licensed dossier builder is preserved in `vendor/makefun-board.ts`.

@@ -27,26 +27,18 @@
     return { count: peers.length, median: quantile(.5), low: quantile(.25), high: quantile(.75) }
   }
 
-  const K = 5
-  function valuation(p, same, globalPool) {
-    const n = same.length
-    const pool = n ? distribution(same) : globalPool
-    // Give the global median the weight of five peers. Bound the result after blending.
-    const blend = key => n ? (n * pool[key] + K * globalPool[key]) / (n + K) : globalPool[key]
-    const effective = blend('median')
-    const base = clip(effective, .2, 8)
-    const confidence = n >= 5 ? 'High' : n ? 'Medium' : 'Low'
+  function valuation(p, pool) {
+    const base = clip(pool.median, .2, 8)
     const growth = 1 + .4 * clip((p.change_7d ?? 0) / 100, -.35, .60)
     const maturity = Math.min(1.6, 1 + .25 * Math.log10(1 + (p.days ?? 0) / 120))
     const size = p.tvl_usd >= 1e9 ? .9 : 1
     const estimate = multiple => Math.round(p.tvl_usd * multiple * growth * maturity * size)
     return {
-      pool, effective, base, growth, maturity, size, confidence, sameCount: n,
+      pool, base, growth, maturity, size,
       implied_value_usd: estimate(base),
-      globalOnly: estimate(clip(globalPool.median, .2, 8)),
       // Sensitivity to peer selection, with the same caps as the point estimate.
-      low: estimate(clip(blend('low'), .2, 8)),
-      high: estimate(clip(blend('high'), .2, 8))
+      low: estimate(clip(pool.low, .2, 8)),
+      high: estimate(clip(pool.high, .2, 8))
     }
   }
 
@@ -72,10 +64,15 @@
     const extension = unrecorded.filter(p => !p.watch && launchable(p)).sort(bySize)
     const rows = watch.concat(extension).map(p => {
       const same = groups.get(p.category) || []
+      const local = same.length >= 5
+      const pool = local ? distribution(same) : globalPool
+      const confidence = local ? 'High' : same.length ? 'Medium' : 'Low'
+      // The small category estimate is a comparison only. It cannot affect rank.
+      const comparison = !local && same.length ? valuation(p, distribution(same)) : null
       const plan = globalThis.farmPlan(p)
       return {
-        ...p, below: p.tvl_usd < floor_usd,
-        ...valuation(p, same, globalPool), plan, farm_steps: plan.steps.map(s => s.text)
+        ...p, local, sameCount: same.length, confidence, comparison, below: p.tvl_usd < floor_usd,
+        ...valuation(p, pool), plan, farm_steps: plan.steps.map(s => s.text)
       }
     }).sort((a, b) => b.implied_value_usd - a.implied_value_usd || bySize(a, b))
       .map((p, i) => ({ ...p, rank: i + 1 }))
@@ -86,5 +83,5 @@
     return rows.map(({ rank, slug, name, implied_value_usd, farm_steps, sameCount, confidence }) =>
       ({ rank, slug, name, implied_value_usd, farm_steps, peer_count: sameCount, confidence }))
   }
-  globalThis.radar = { buildRadar, boardRows, K }
+  globalThis.radar = { buildRadar, boardRows }
 })()

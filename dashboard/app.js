@@ -3,7 +3,6 @@
   const $ = selector => document.querySelector(selector)
   const { snapshot, rows: published } = window.input
   const { rows, peers, groups, globalPool, unrecorded } = radar.buildRadar(snapshot)
-  const { K } = radar
   // Check ranks, integer dollars and every plan line against the exact board sent to disk.
   if (JSON.stringify(radar.boardRows(rows)) !== JSON.stringify(published)) {
     $('#notice').hidden = false
@@ -41,8 +40,7 @@
   $('#exclusions').textContent = 'The watchlist category and name rules screen out ' + (unrecorded - rows.length) +
     ' records, including exchanges, bridges, wrapped or staked products and versioned names.'
   $('#source').textContent = 'DefiLlama · ' + day + ' UTC · ' + snapshot.protocols.length +
-    ' protocols. The base blends the category and global market cap / TVL medians with weights n and ' + K +
-    '. Confidence reflects the number of priced category peers only.'
+    ' protocols. The base uses the category median of market cap / TVL with at least five priced peers, otherwise the global median. Confidence reflects category sample size only.'
 
   const drawer = $('#drawer')
   const keys = ['mode', 'scope', 'category', 'chain', 'q', 'sort', 'dir', 'slug', 'view']
@@ -160,8 +158,7 @@
       const p = top[0]
       $('#chartFoot').innerHTML = '<b>' + p.sameCount + ' priced ' + esc(p.category) +
         (p.sameCount === 1 ? ' peer' : ' peers') + '</b><br>' +
-        (p.sameCount ? 'Category' : 'Global') + ' median ' + ratio(p.pool.median, 4) + '<br>' +
-        'Blended ' + ratio(p.effective, 4) + ' · base ' + ratio(p.base, 4) +
+        (p.local ? 'Category' : 'Global') + ' median ' + ratio(p.pool.median, 4) + ' · base ' + ratio(p.base, 4) +
         (p.sameCount ? '<br><button data-category-peers>Inspect token peers ↗</button>' : '')
     }
   }
@@ -208,14 +205,12 @@
   function peerNote(p) {
     const n = p.sameCount
     const intro = '<b>' + p.confidence + ' confidence</b> · ' + n + ' priced category ' + (n === 1 ? 'peer' : 'peers')
-    const global = ratio(globalPool.median, 4)
-    if (!n) return intro + '. The base uses the global median of ' + global + ' across ' + globalPool.count + ' peers.'
-    const bound = p.base === p.effective ? '' : ' (bounded to ' + ratio(p.base, 4) + ')'
-    return intro + '. Median weights are ' + n + '/' + (n + K) +
-      ' category and ' + K + '/' + (n + K) + ' global.' +
-      '<span class="formula">(' + n + ' × ' + ratio(p.pool.median, 4) + ' + ' + K + ' × ' + global +
-      ') / ' + (n + K) + ' ≈ ' + ratio(p.effective, 4) + bound + '</span>' +
-      (n < 5 ? 'With the global median alone, the same inputs imply <b>' + compact(p.globalOnly) + '</b>.' : '')
+    const source = p.local ? '100% category weight.' : 'Below five, the global median gets 100% weight (n=' + globalPool.count + ').'
+    const formula = '<span class="formula">Base = clamp(' + (p.local ? 'category' : 'global') +
+      ' median ' + ratio(p.pool.median, 4) + ', 0.2×, 8×) = ' + ratio(p.base, 4) + '</span>'
+    const check = p.comparison ? 'The global benchmark gives <b>' + compact(p.implied_value_usd) +
+      '</b>. Category alone would imply ' + compact(p.comparison.implied_value_usd) + ' with the same limits.' : ''
+    return intro + '. ' + source + formula + check
   }
   function breakdown(p) {
     const lines = [
@@ -233,7 +228,7 @@
       delta(p.implied_value_usd - beforeScale) + '</span></p>' +
       '<p class="peerNote">' + peerNote(p) + '</p>' +
       '<p class="sensitivity">' + (p.low === p.high ? 'Both quartile scenarios reach the same bound at <b>' + compact(p.low) :
-        'Blended quartile scenarios span <b>' + compact(p.low) + ' – ' + compact(p.high)) +
+        (p.local ? 'Category' : 'Global') + ' quartile scenarios span <b>' + compact(p.low) + ' – ' + compact(p.high)) +
       '</b>. ' + (p.days == null ? 'Missing age uses 1×. ' : '') +
       (p.change_7d == null ? 'Missing growth uses 1×. ' : '') +
       '<button data-method>See formula ↗</button></p>'
@@ -242,12 +237,13 @@
     const category = groups.get(p.category) || []
     const pool = category.length ? category : peers
     const ordered = pool.slice().sort((a, b) => a.ratio - b.ratio)
-    const raw = p.ratio ? p.ratio : p.pool.median
+    const raw = p.ratio ?? (p.comparison ?? p).pool.median
     const mid = p.ratio ? ordered.indexOf(p) : (ordered.length - 1) / 2
     const start = Math.max(0, Math.min(ordered.length - 3, Math.round(mid) - 1))
     const heading = p.ratio ? esc(p.category) + ' peers' :
       (p.sameCount ? esc(p.category) : 'Global') + ' median ' + ratio(raw, 4)
     const summary = p.ratio ? 'Including this token' : !p.sameCount ? 'No priced category peers' :
+      p.comparison ? 'Comparison only · global median used' :
       p.sameCount <= 3 ? 'All category peers shown' : 'Central ratios shown'
     function table(list) {
       return '<table class="comps"><thead><tr><th>Protocol</th><th>TVL</th><th>Market cap</th><th>Cap / TVL</th></tr></thead><tbody>' +
@@ -292,8 +288,8 @@
       '<p>Of the remaining ' + (snapshot.protocols.length - unrecorded) + ' records, ' + peers.length +
       ' have a symbol and positive cap. They form a separate peer table ranked by observed market cap. The others supply no multiple.</p>' +
       '<h3>Implied market cap in USD</h3><p>Multiply TVL by the four factors below and round once to whole dollars. Ties favor higher TVL, then slug in ascending order. The model estimates scale at current conditions. It cannot predict issuance, date, price per token or airdrops.</p>' +
-      '<p>Confidence measures category sample size only. High means at least five priced peers, Medium means one to four, and Low means none. A single extreme ratio can still dominate the estimate. These labels say nothing about launch odds.</p>' +
-      '<ol><li><span><b>Base.</b> For n priced category peers, weight the category median of market cap / TVL by n and the global median (' + ratio(globalPool.median, 5) + ') by ' + K + '. Divide by n + ' + K + ', then bound to 0.2–8×. With zero peers, use the global median alone. Repeat with both groups’ 25th and 75th percentiles for sensitivity scenarios.</span></li>' +
+      '<p>Confidence measures category sample size only. High means at least five priced peers, Medium means one to four, and Low means none. These labels say nothing about launch odds.</p>' +
+      '<ol><li><span><b>Base.</b> With at least five priced category peers, use their median market cap / TVL. Otherwise use the global median (' + ratio(globalPool.median, 5) + ' across ' + globalPool.count + ' priced peers). The selected median gets 100% weight. Limit the multiple to 0.2–8×. The selected pool’s 25th and 75th percentiles give sensitivity scenarios. For one to four peers, a separate category-only comparison shows what the fallback changes.</span></li>' +
       '<li><span><b>Growth.</b> Add 40% of the seven-day TVL return to 1, clipping the return to −35% through +60%. Missing growth is neutral.</span></li>' +
       '<li><span><b>Maturity.</b> Use days since first tracking as a proxy for time without a recorded token. Give diminishing credit via 1 + 0.25 log₁₀(1 + days / 120), up to 1.6×. Unknown dates get 1×.</span></li>' +
       '<li><span><b>Scale.</b> Apply 0.90× at $1B TVL and above to temper the assumption that locked capital converts linearly into market value.</span></li></ol>' +

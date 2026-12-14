@@ -24,10 +24,12 @@ Outside the watchlist, the screen excludes the exact categories CEX, Bridge, Can
 
 **Token peers** isolates 128 records with a symbol and positive market cap. Other records with token identifiers have no usable market cap and enter neither table. The model estimates a hypothetical market cap at current conditions. It makes no prediction about issuance, token supply, timing or rewards.
 
-1. Start with the median market cap / TVL of priced peers in the same category. Use the global median when fewer than five qualify. Clamp to 0.2–8×.
+1. Compute the median of market cap / TVL across all priced peers and within the category. For `n` priced category peers use `(n × category median + 5 × global median) / (n + 5)`. With no category peers use the global median alone. Clamp the blended multiple to 0.2–8×.
 2. Multiply by TVL and by `1 + 0.4 × clamp(change_7d / 100, −0.35, 0.60)`.
 3. Multiply by `min(1.6, 1 + 0.25 × log10(1 + days / 120))`. Days since first listing approximate the time tracked without a token record. Missing dates or growth give neutral factors.
-4. Apply 0.90× from $1B TVL to temper linear scaling. Round once to whole dollars, rank descending, then break ties by higher TVL and ascending slug. The detail view also substitutes the peer quartiles to show sensitivity. Display factors are rounded.
+4. Apply 0.90× from $1B TVL to temper linear scaling. Round once to whole dollars, rank descending, then break ties by higher TVL and ascending slug. Repeat the blend with both groups’ lower and upper quartiles to show sensitivity. Display factors are rounded.
+
+Each ranked row carries `peer_count` and `confidence`. High means five or more priced category peers, Medium means one to four, and Low means none. These labels measure sample size alone. One extreme peer can still move a small category sharply. The quartile scenarios illustrate sensitivity and carry no probability guarantee.
 
 Plans are illustrative scenarios conditional on access, contracts and local terms. The first listed chain supplies the gas estimate even if a different chain matches a filter. Capital limits step from $250 to $500, $1,000 and $2,500 at $50M, $200M and $1B TVL. Gas uses assumed transaction counts and fixed per-chain estimates, with a $0.50 default. Active minutes exclude waiting for approval, finality, holding periods and redemption. Verify slippage, fees and exit terms before acting.
 

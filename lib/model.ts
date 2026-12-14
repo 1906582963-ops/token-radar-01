@@ -13,13 +13,16 @@ interface Row {
   name: string
   rank: number
   implied_value_usd: number
+  peer_count: number
+  confidence: 'High' | 'Medium' | 'Low'
   farm_steps: string[]
 }
 
+type Valuation = Omit<Row, 'peer_count'> & { sameCount: number }
 const model = (globalThis as typeof globalThis & {
   radar: {
-    buildRadar(s: Snapshot): { rows: Row[] }
-    boardRows(rows: Row[]): Row[]
+    buildRadar(s: Snapshot): { rows: Valuation[] }
+    boardRows(rows: Valuation[]): Row[]
   }
 }).radar
 
@@ -35,6 +38,8 @@ export function compileBoard(snapshot: Snapshot): Row[] {
     used.add(slug)
     assert(rank === i + 1 && Number.isSafeInteger(value) && value > 0 && value <= previous, slug)
     previous = value
+    assert(Number.isInteger(row.peer_count) && row.peer_count >= 0, slug)
+    assert.equal(row.confidence, row.peer_count >= 5 ? 'High' : row.peer_count ? 'Medium' : 'Low', slug)
     assert(farm_steps.length >= 4 && farm_steps.length <= 6, slug)
     for (const step of farm_steps) {
       assert(step.trim().length >= 20 && step.trim().length <= 600, slug)

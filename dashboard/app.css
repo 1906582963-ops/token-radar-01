@@ -120,6 +120,15 @@ td { border-bottom: 1px solid var(--rule); padding: 0 8px }
 #board.farm th:nth-child(5) { width: 8% }
 #board.farm th:nth-child(7) { width: 11% }
 #board.farm td:nth-child(4) { font: 15px var(--mono) }
+#board:not(.live) th:nth-child(3) { width: 13% }
+#board:not(.live) th:nth-child(4) { width: 11% }
+#board:not(.live) th:nth-child(5) { width: 9% }
+#board:not(.live) th:nth-child(6) { width: 9% }
+#board:not(.live) th:nth-child(7) { width: 8.5% }
+#board:not(.live) th:nth-child(8) { width: 11.5% }
+#board:not(.live) th:last-child { width: 13% }
+#board td.evidence { font-size: 13px }
+.evidence span { font: 13px 'Segoe UI', system-ui, sans-serif; color: var(--muted); margin-right: 2px }
 #board td:first-child { color: var(--muted) }
 #board td:is(:nth-child(2),:nth-child(3)), #board:not(.farm) td:nth-child(4) { font: 14px 'Segoe UI', system-ui, sans-serif }
 #board:not(.farm) td:nth-child(3) { white-space: normal; line-height: 1.2 }
@@ -196,6 +205,8 @@ dialog::backdrop { background: rgb(26 23 17 / 27%) }
 .impact { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font: 15px var(--mono) }
 .impact span { border-left: 1px solid var(--rule); padding-left: 16px }
 .sensitivity { font-size: 14px; padding-top: 8px }
+.peerNote { font-size: 14px; margin-top: 12px }
+.formula { display: block; margin: 5px 0; font: 15px var(--mono) }
 .sensitivity button { float: right }
 .sectionHead { margin: 20px 0 8px; gap: 8px; border-top: 1px solid; padding-top: 12px; flex-wrap: wrap }
 h3 { font-size: 23px }
@@ -279,6 +290,9 @@ li > b { margin-left: auto; font: 14px var(--mono); white-space: nowrap }
     line-height: 1;
   }
   #board td[data-label]::before { content: attr(data-label); width: 84px; color: var(--muted); text-align: left; font: 13px/1 'Segoe UI', sans-serif }
+}
+@media (min-width: 931px) {
+  #board:not(.live) td:nth-child(2) button { white-space: normal; line-height: 1.15 }
 }
 @media (max-width: 720px) {
   body { padding: 16px }

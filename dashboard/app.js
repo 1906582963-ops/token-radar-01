@@ -3,6 +3,7 @@
   const $ = selector => document.querySelector(selector)
   const { snapshot, rows: published } = window.input
   const { rows, peers, groups, globalPool, unrecorded } = radar.buildRadar(snapshot)
+  const { K } = radar
   // Check ranks, integer dollars and every plan line against the exact board sent to disk.
   if (JSON.stringify(radar.boardRows(rows)) !== JSON.stringify(published)) {
     $('#notice').hidden = false
@@ -40,7 +41,8 @@
   $('#exclusions').textContent = 'The watchlist category and name rules screen out ' + (unrecorded - rows.length) +
     ' records, including exchanges, bridges, wrapped or staked products and versioned names.'
   $('#source').textContent = 'DefiLlama · ' + day + ' UTC · ' + snapshot.protocols.length +
-    ' protocols. Model uses the category median of market cap / TVL with ≥5 priced peers, otherwise the global median.'
+    ' protocols. The base blends the category and global market cap / TVL medians with weights n and ' + K +
+    '. Confidence reflects the number of priced category peers only.'
 
   const drawer = $('#drawer')
   const keys = ['mode', 'scope', 'category', 'chain', 'q', 'sort', 'dir', 'slug', 'view']
@@ -92,12 +94,12 @@
   function columns() {
     if (state.view === 'farm') return [
       ['rank', 'Rank'], ['name', 'Protocol'], ['chains', 'Plan chain'], ['limit', 'Budget'],
-      ['steps', 'Steps'], ['minutes', 'Active'], ['gas', 'Gas est.'], ['implied_value_usd', 'Implied value']
+      ['steps', 'Steps'], ['minutes', 'Active'], ['gas', 'Gas est.'], ['sameCount', 'Confidence'], ['implied_value_usd', 'Implied value']
     ]
     return [
       ['rank', 'Rank'], ['name', 'Protocol'], ['category', 'Category'], ['chains', 'Chains'],
       ['tvl_usd', 'TVL'], ['change_7d', '7d TVL'], ['days', 'Tracked'],
-      ...(live ? [['ratio', 'Cap/TVL'], ['mcap_usd', 'Market cap']] : [['implied_value_usd', 'Implied value']])
+      ...(live ? [['ratio', 'Cap/TVL'], ['mcap_usd', 'Market cap']] : [['sameCount', 'Confidence'], ['implied_value_usd', 'Implied value']])
     ]
   }
   function sortResults(key, desc) {
@@ -116,6 +118,8 @@
     })
   }
   function rowHTML(p) {
+    const evidence = live ? '' : '<td class="evidence" title="Priced category peers: ' + p.sameCount +
+      '"><span>' + p.confidence + '</span> n=' + p.sameCount + '</td>'
     const more = p.chains.length - 1
     const flag = p.watch ? '<i title="Watchlist" class="diamond"></i>' : ''
     const token = live ? ' <small>' + esc(p.symbol) + '</small>' : ''
@@ -124,14 +128,14 @@
     if (state.view === 'farm') {
       const f = p.plan
       return first + '<td>' + esc(f.chain) + '</td><td>' + f.cap + '</td><td>' + f.steps.length +
-        '</td><td>' + f.minutes + ' min</td><td>$' + f.gasTotal + '</td><td>' + price(p.implied_value_usd) + '</td></tr>'
+        '</td><td>' + f.minutes + ' min</td><td>$' + f.gasTotal + '</td>' + evidence + '<td>' + price(p.implied_value_usd) + '</td></tr>'
     }
     return first + '<td title="' + esc(p.category) + '">' + esc(p.category) + '</td>' +
       '<td title="' + esc(p.chains.join(', ')) + '">' + esc(state.chain || p.chains[0] || '—') +
       (more > 0 ? ' <small>+' + more + '</small>' : '') + '</td>' +
       '<td>' + price(p.tvl_usd) + '</td><td class="' + (p.change_7d > 0 ? 'up' : '') + '">' + pct(p.change_7d) +
       '</td><td title="' + (p.listed_at || 'Listing date unavailable') + '">' + age(p) + '</td>' +
-      (live ? '<td>' + ratio(p.ratio) + '</td>' : '') +
+      (live ? '<td>' + ratio(p.ratio) + '</td>' : evidence) +
       '<td>' + price(live ? p.mcap_usd : p.implied_value_usd) + '</td></tr>'
   }
   function leaders(filtered) {
@@ -155,8 +159,10 @@
     if (!live && state.category && top.length) {
       const p = top[0]
       $('#chartFoot').innerHTML = '<b>' + p.sameCount + ' priced ' + esc(p.category) +
-        ' peers</b><br>' + (p.local ? 'Category' : 'Global') + ' median ' + ratio(p.pool.median, 4) +
-        ' · base ' + ratio(p.base, 4) + (p.sameCount ? '<br><button data-category-peers>Inspect token peers ↗</button>' : '')
+        (p.sameCount === 1 ? ' peer' : ' peers') + '</b><br>' +
+        (p.sameCount ? 'Category' : 'Global') + ' median ' + ratio(p.pool.median, 4) + '<br>' +
+        'Blended ' + ratio(p.effective, 4) + ' · base ' + ratio(p.base, 4) +
+        (p.sameCount ? '<br><button data-category-peers>Inspect token peers ↗</button>' : '')
     }
   }
   function render() {
@@ -187,7 +193,7 @@
     $('.grid').scrollTop = 0
     $('#empty').hidden = !!visible.length
     $('#count').textContent = visible.length + ' of ' + source.length + (live ? ' peers' : ' ranked')
-    if (!live && visible.length && !state.view) $('#count').innerHTML += '<span>Open a row for valuation &amp; farm plan</span>'
+    if (!live && visible.length) $('#count').innerHTML += '<span>Confidence by priced peers · High ≥5 · Medium 1–4 · Low 0</span>'
     $('#scope').textContent = live ? 'Token symbol and positive market cap recorded' :
       state.view === 'farm' ? 'First chain · estimates exclude waits and service fees' :
       'No token recorded · tracking age from first listing'
@@ -199,6 +205,18 @@
     leaders(filtered)
   }
 
+  function peerNote(p) {
+    const n = p.sameCount
+    const intro = '<b>' + p.confidence + ' confidence</b> · ' + n + ' priced category ' + (n === 1 ? 'peer' : 'peers')
+    const global = ratio(globalPool.median, 4)
+    if (!n) return intro + '. The base uses the global median of ' + global + ' across ' + globalPool.count + ' peers.'
+    const bound = p.base === p.effective ? '' : ' (bounded to ' + ratio(p.base, 4) + ')'
+    return intro + '. Median weights are ' + n + '/' + (n + K) +
+      ' category and ' + K + '/' + (n + K) + ' global.' +
+      '<span class="formula">(' + n + ' × ' + ratio(p.pool.median, 4) + ' + ' + K + ' × ' + global +
+      ') / ' + (n + K) + ' ≈ ' + ratio(p.effective, 4) + bound + '</span>' +
+      (n < 5 ? 'With the global median alone, the same inputs imply <b>' + compact(p.globalOnly) + '</b>.' : '')
+  }
   function breakdown(p) {
     const lines = [
       ['TVL', usd(p.tvl_usd)], ['Base cap / TVL', ratio(p.base, 4)],
@@ -213,23 +231,24 @@
       '<p class="impact">Base ' + compact(baseline) + ' <span>Growth ' + delta(afterGrowth - baseline) +
       '</span><span>Maturity ' + delta(beforeScale - afterGrowth) + '</span><span>Scale ' +
       delta(p.implied_value_usd - beforeScale) + '</span></p>' +
-      '<p class="sensitivity">Peer quartiles imply <b>' + compact(p.low) + ' – ' + compact(p.high) +
-      '</b> with the same adjustments. ' + (!p.days && p.days !== 0 ? 'Missing age uses 1×. ' : '') +
+      '<p class="peerNote">' + peerNote(p) + '</p>' +
+      '<p class="sensitivity">' + (p.low === p.high ? 'Both quartile scenarios reach the same bound at <b>' + compact(p.low) :
+        'Blended quartile scenarios span <b>' + compact(p.low) + ' – ' + compact(p.high)) +
+      '</b>. ' + (p.days == null ? 'Missing age uses 1×. ' : '') +
       (p.change_7d == null ? 'Missing growth uses 1×. ' : '') +
       '<button data-method>See formula ↗</button></p>'
   }
   function comparison(p) {
     const category = groups.get(p.category) || []
-    const pool = p.ratio || p.local ? category : peers
+    const pool = category.length ? category : peers
     const ordered = pool.slice().sort((a, b) => a.ratio - b.ratio)
     const raw = p.ratio ? p.ratio : p.pool.median
     const mid = p.ratio ? ordered.indexOf(p) : (ordered.length - 1) / 2
     const start = Math.max(0, Math.min(ordered.length - 3, Math.round(mid) - 1))
     const heading = p.ratio ? esc(p.category) + ' peers' :
-      (p.local ? esc(p.category) : 'Global') + ' median ' + ratio(raw, 4) +
-      (p.base !== raw ? ' → ' + ratio(p.base, 2) + ' after cap' : '')
-    const summary = p.ratio ? 'Including this token' : p.local ? 'Central ratios shown' :
-      p.sameCount + ' in category · need 5'
+      (p.sameCount ? esc(p.category) : 'Global') + ' median ' + ratio(raw, 4)
+    const summary = p.ratio ? 'Including this token' : !p.sameCount ? 'No priced category peers' :
+      p.sameCount <= 3 ? 'All category peers shown' : 'Central ratios shown'
     function table(list) {
       return '<table class="comps"><thead><tr><th>Protocol</th><th>TVL</th><th>Market cap</th><th>Cap / TVL</th></tr></thead><tbody>' +
         list.map(c => '<tr class="' + (Math.abs(ordered.indexOf(c) - mid) <= .5 ? 'median' : '') + '">' +
@@ -239,9 +258,7 @@
     }
     return '<div class="sectionHead"><h3>' + heading + '</h3><span>' + summary + '</span></div>' +
       table(ordered.slice(start, start + 3)) +
-      (ordered.length > 3 ? '<details><summary>All ' + pool.length + ' priced peers</summary>' + table(ordered) + '</details>' : '') +
-      (pool !== category && category.length ? '<details><summary>' + esc(p.category) + ' only (' +
-        category.length + ')</summary>' + table(category) + '</details>' : '')
+      (ordered.length > 3 ? '<details><summary>All ' + pool.length + ' priced peers</summary>' + table(ordered) + '</details>' : '')
   }
   function farm(p) {
     const { steps, chain, gas, cap, minutes, gasTotal, fallback } = p.plan
@@ -275,7 +292,8 @@
       '<p>Of the remaining ' + (snapshot.protocols.length - unrecorded) + ' records, ' + peers.length +
       ' have a symbol and positive cap. They form a separate peer table ranked by observed market cap. The others supply no multiple.</p>' +
       '<h3>Implied market cap in USD</h3><p>Multiply TVL by the four factors below and round once to whole dollars. Ties favor higher TVL, then slug in ascending order. The model estimates scale at current conditions. It cannot predict issuance, date, price per token or airdrops.</p>' +
-      '<ol><li><span><b>Base.</b> Median peer cap / TVL within category if at least five qualify. Otherwise use the global median (' + ratio(globalPool.median, 5) + '). Limit the multiple to 0.2–8× to damp extreme ratios. Substituting the 25th and 75th percentiles shows sensitivity to peer choice.</span></li>' +
+      '<p>Confidence measures category sample size only. High means at least five priced peers, Medium means one to four, and Low means none. A single extreme ratio can still dominate the estimate. These labels say nothing about launch odds.</p>' +
+      '<ol><li><span><b>Base.</b> For n priced category peers, weight the category median of market cap / TVL by n and the global median (' + ratio(globalPool.median, 5) + ') by ' + K + '. Divide by n + ' + K + ', then bound to 0.2–8×. With zero peers, use the global median alone. Repeat with both groups’ 25th and 75th percentiles for sensitivity scenarios.</span></li>' +
       '<li><span><b>Growth.</b> Add 40% of the seven-day TVL return to 1, clipping the return to −35% through +60%. Missing growth is neutral.</span></li>' +
       '<li><span><b>Maturity.</b> Use days since first tracking as a proxy for time without a recorded token. Give diminishing credit via 1 + 0.25 log₁₀(1 + days / 120), up to 1.6×. Unknown dates get 1×.</span></li>' +
       '<li><span><b>Scale.</b> Apply 0.90× at $1B TVL and above to temper the assumption that locked capital converts linearly into market value.</span></li></ol>' +
